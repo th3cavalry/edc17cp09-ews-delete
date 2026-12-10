@@ -23,10 +23,10 @@
 
 ```bash
 # 1. Verify the XDF against your binary
-python3 validate_xdf.py EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf bench_dumps/2012_x5_35d_bench_20261024/int_flash.bin
+python3 tools/validate_xdf.py xdf/EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf bench_dumps/2012_x5_35d_bench_20261024/int_flash.bin
 
 # 2. Open in TunerPro
-#    File → Open Definition → EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf
+#    File → Open Definition → xdf/EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf
 #    File → Open Binary → bench_dumps/2012_x5_35d_bench_20261024/int_flash.bin
 
 # 3. Tune, save, flash with checksum-verified tool
@@ -34,16 +34,27 @@ python3 validate_xdf.py EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf benc
 
 ---
 
-## Repository Contents
+## Repository Structure
 
-| File | Description |
-| :--- | :--- |
-| `EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf` | **Main XDF — 2,066 tables**, validated against `int_flash.bin` |
-| `validate_xdf.py` | **Reusable validator** — per-axis bit-width, lsbfirst, DEFAULTS aware |
-| `SweepCalibPointers_UserBin.java` | Ghidra headless sweep script (code-ref sweep on this binary) |
-| `bench_dumps/2012_x5_35d_bench_20261024/` | Your bench backup: `int_flash.bin`, `ext_flash.bin`, `int_eeprom.bin`, `history.txt` |
-| `ghidra_sweep_user_bin.json` | 675 Ghidra-discovered maps with struct type, dims, code refs |
-| `.gitignore` | Excludes large binaries and intermediate artifacts |
+```
+edc17cp09-ews-delete/
+├── xdf/
+│   └── EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf    # Main XDF (2,066 tables)
+├── tools/
+│   └── validate_xdf.py                                          # Reusable validator
+├── ghidra/
+│   ├── SweepCalibPointers_UserBin.java                          # Ghidra headless sweep script
+│   └── ghidra_sweep_user_bin.json                               # 675 Ghidra-discovered maps
+├── bench_dumps/
+│   └── 2012_x5_35d_bench_20261024/
+│       ├── int_flash.bin        # 2 MB — internal PFlash (App SW #0)
+│       ├── ext_flash.bin        # 2 MB — external Spansion (App SW #1)
+│       ├── int_eeprom.bin       # 128 KB — VIN, injector data, adaptations
+│       └── history.txt          # KessV2 bench read log
+├── docs/
+│   └── README.md                # This documentation
+└── .gitignore
+```
 
 ---
 
@@ -63,7 +74,7 @@ python3 validate_xdf.py EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf benc
 
 Run the validator anytime:
 ```bash
-python3 validate_xdf.py EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf bench_dumps/2012_x5_35d_bench_20261024/int_flash.bin
+python3 tools/validate_xdf.py xdf/EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf bench_dumps/2012_x5_35d_bench_20261024/int_flash.bin
 ```
 
 ---
@@ -84,18 +95,18 @@ bench_dumps/2012_x5_35d_bench_20261024/
 
 ## Ghidra Sweep Script
 
-`SweepCalibPointers_UserBin.java` — runs in Ghidra headless:
+`ghidra/SweepCalibPointers_UserBin.java` — runs in Ghidra headless:
 - Imports `int_flash.bin` as Raw Binary → TriCore LE 32-bit default
 - Sweeps app region (`0x20000–0x180000`) for `ld`/`st`/`lea` operands referencing calibration addresses
 - Classifies structures (CURVE, 2D_MAP_WITH_AXIS, SCALAR, DTC_MASK, EMPTY)
-- Outputs `ghidra_sweep_user_bin.json` with 675 validated maps
+- Outputs `ghidra/ghidra_sweep_user_bin.json` with 675 validated maps
 
 ```bash
 # Requires JDK 21 + Ghidra 12.2
 /opt/ghidra/ghidra_12.2_PUBLIC/support/analyzeHeadless \
   ~/ghidra_proj TestBin.gpr \
   -process "bmw_bosch_edc17cp09_exx_tc1796_bench_fullbackup_4184868305c08a238216001027f8e700_20261024144302_int_flash.bin" \
-  -scriptPath . -postScript SweepCalibPointers_UserBin.java
+  -scriptPath ghidra -postScript SweepCalibPointers_UserBin.java
 ```
 
 ---
