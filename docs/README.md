@@ -115,13 +115,13 @@ Patches the immobilizer check out of the DDE's own calibration, so it stops wait
 
 ## Contributing
 
-Don't commit dumps, XDFs, or logs that contain a VIN or other personal data. New module files: copy a similar one in `modules/` and give a source for every claim.
+Don't commit dumps, XDFs, or logs that contain a VIN, a chip/unit serial number, or other personal data. New module files: copy a similar one in `modules/` and give a source for every claim.
 
 ---
 
 ## Credits
 
-- Th3cavalry — project owner, flash acquisition, swap build
+- Project owner — flash acquisition, swap build
 - myankele — base XDF for SW 1037550612 (MIT)
 - Hermes (Nous Research) — automation, disassembly, validation
 - Ghidra / Capstone — TriCore disassembly
