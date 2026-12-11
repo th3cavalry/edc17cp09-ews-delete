@@ -1,50 +1,36 @@
-# One file per donor module. Everything here is a lead until `status: bench`.
 module: dsc
-name: Dynamic Stability Control (ABS / traction / stability unit)
-buses: [PT-CAN, F-CAN]
-swap_plan: replaced        # replaced = gateway supplies its job from the Toyota ABS/VSC
-needed_by: [DDE, EGS, VTG, EMF, IHKA, KOMBI]
+name: Dynamic Stability Control (ABS / traction / stability)
+bus: [PT-CAN, F-CAN]
+needed_by_dde: yes            # vehicle speed, wheel speeds, torque coordination
+also_needed_by: [EGS, VTG, EMF]
 
-why: >
-  The DSC is the source of vehicle speed and wheel speeds for the whole drivetrain,
-  and it is the module that asks the engine for torque cuts (traction control and
-  stability). You want factory-like traction control with engine cut, so this
-  module can't just be disabled; its job moves to the gateway.
-  Also: DSC is one of only two PT-CAN modules that carry a terminating resistor
-  in the E70 (the other is EMF). With both gone the trunk is unterminated; see
-  docs/DISABLING_MODULES.md (bus termination).
+dde_expects:
+  - { id: 0x1A0, name: Speed, confidence: dbc }
+  - { id: 0x0CE, name: WheelSpeeds, confidence: dbc }
+  - { id: 0x19E, name: StatusDSC_KCAN, confidence: dbc }
+  - { id: 0x0B6, name: Torque_request_DSC, confidence: dbc, note: "traction/stability engine torque cut; the DDE accepts it, nothing requires it" }
+  - { id: 0x0E1, name: Wheel_torque_brake, confidence: dbc }
 
-messages_sent:             # E8x/E9x DBC IDs; the E70 uses the same core set, confirm on the DDE
-  - { id: 0x0CE, name: WheelSpeeds,             use: "wheel speeds to DDE/EGS/VTG", confidence: dbc }
-  - { id: 0x1A0, name: Speed,                   use: "vehicle speed; IHKA lists it as a DSC message", confidence: dbc+fault-list }
-  - { id: 0x19E, name: StatusDSC_KCAN,          use: "DSC state; IHKA lists it", confidence: dbc+fault-list }
-  - { id: 0x0B6, name: Torque_request_DSC,      use: "traction/stability torque cut to the engine", confidence: dbc }
-  - { id: 0x0B1, name: Torque_request_steering, use: "steering-related torque request", confidence: dbc }
-  - { id: 0x0E1, name: Wheel_torque_brake,      use: "braking wheel torque (EGS/DDE torque coordination)", confidence: dbc }
-  - { id: 0x1A6, name: DistanceRoute,           use: "distance counter", confidence: dbc }
-  - { id: 0x1A7, name: actuation_request_EMF,   use: "parking brake request to EMF", confidence: dbc }
-messages_received: [0x0A8, 0x0A9, 0x0AA]   # engine torque/pedal from the DDE
+dde_faults:
+  - { code: 3F62, meaning: "Vehicle speed signal via CAN", confidence: listed, class_byte_offset: 0x182BD8 }
 
-dde_faults_known:
-  - { code: 3F62, meaning: "Vehicle speed signal via CAN", source: "fault list", in_this_dde_table: true }
-dde_faults_unknown: >
-  Which other DFCs fire for 0x0CE / 0x19E / 0x0B6 on this software is not known yet.
-  Find them by bench-booting the DDE with no DSC (see bench_test).
+find: >
+  Boot the DDE with no DSC and list the faults. 3F62 is the speed fault; others tied to 0x0CE / 0x19E
+  are not identified yet.
 
-disable_in_dde: { status: not-planned }   # the gateway provides what DDE needs instead
-gateway_frames:             # candidates to emulate from Toyota ABS/VSC (vehicle file `emulate:`)
-  - dsc_vehicle_speed       # 0x1A0
-  - dsc_wheel_speeds        # 0x0CE
-  - dsc_torque_request      # 0x0B6, NOT written yet; needs the Toyota VSC torque-request frame (ID unknown)
+disable:
+  status: untested
+  method: >
+    Neutralize DFC 3F62 (and the wheel-speed / status faults once identified). Without a speed
+    signal the DDE has no vehicle speed: expect speed-dependent functions (limiter, cruise,
+    idle/ISC) to be affected. Whether the DDE has a speed-based limp reaction is not confirmed.
+
+notes:
+  - "DSC and EMF carry the PT-CAN terminating resistors in the E70. Removing both leaves the bus unterminated; see docs/DISABLING_MODULES.md."
 
 open_questions:
-  - "Which Toyota frame carries the VSC/traction engine-torque request? Needs a log of the stock truck with traction control active (low-grip surface or spun wheel)."
-  - "Does the EGS on this donor refuse to shift without 0x0CE/0x1A0, or only log a fault? (EGS can't be tuned like the DDE.)"
-  - "Counters/checksums on 0x0B6, 0x0CE, 0x1A0 are not documented in the sources."
-
-bench_test: >
-  With the DDE alone on the bench, record which faults appear and which CAN IDs it
-  expects. Then add the gateway frames one at a time and note which faults clear.
+  - "Which DFCs fire for the 0x0CE / 0x19E timeouts on this software?"
+  - "Does the DDE refuse to run, or only log, with no speed signal?"
 
 sources:
   - https://github.com/dzid26/opendbc-BMW-E8x-E9x

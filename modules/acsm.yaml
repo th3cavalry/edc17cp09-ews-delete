@@ -1,25 +1,24 @@
 module: acsm
 name: Crash safety module (ACSM)
-buses: [PT-CAN]
-swap_plan: disable         # but see safety note
-needed_by: [DDE]
+bus: [PT-CAN]
+needed_by_dde: unknown
 
-why: >
-  In BMW cars the crash module tells the engine controller about a crash so fuel
-  delivery can be cut. The E8x/E9x DBC lists ACSM messages 0x135, 0x1FE, 0x2FA,
-  0xD7. Whether this DDE listens to them (and what it does if they stop) is not
-  confirmed for the E70.
-messages_sent:
+dde_expects:
   - { id: 0x135, name: CrashDisconnectControl, confidence: dbc }
-  - { id: 0x1FE, name: Crash,                  confidence: dbc }
+  - { id: 0x1FE, name: Crash, confidence: dbc }
   - { id: 0x0D7, name: Alive_Counter_Security, confidence: dbc }
-dde_faults_known: []
-dde_faults_unknown: "No DFC for an ACSM message has been matched in this DDE's table yet."
-disable_in_dde: { status: unknown }
+
+dde_faults: []                # no DFC for an ACSM message matched in the table yet
+
+find: "Boot without ACSM and check the fault list for a crash-module entry."
+
+disable:
+  status: unknown
+  method: "Not determined."
+
 safety_note: >
-  Without ACSM nothing will shut the fuel system off in a crash. For an off-road
-  race truck decide on a separate fuel cut (inertia switch / kill switch) rather
-  than relying on the CAN crash message.
-bench_test: "Boot without ACSM; check whether the fault list names the crash module."
+  The crash message is how a BMW shuts off the fuel system in a crash. Without the ACSM nothing does
+  that. If you remove it, add a separate fuel cut (inertia switch or kill switch).
+
 sources:
   - https://github.com/dzid26/opendbc-BMW-E8x-E9x

@@ -1,21 +1,23 @@
 module: ihka
 name: Automatic climate control (IHKA)
-buses: [K-CAN]
-swap_plan: disable         # Tacoma climate control stays
-needed_by: [DDE]
+bus: [K-CAN]                  # reaches the DDE through the JBE
+needed_by_dde: yes
 
-why: "The DDE logs a fault when the A/C load/torque message from the IHKA is missing."
-messages_sent:
-  - { id: 0x1B5, name: HeatFlow_LoadTorqueClimate, use: "A/C load / compressor torque to the DDE (via JBE)", confidence: dbc+fault-list }
-dde_faults_known:
-  - { code: 4BF3, meaning: "Message WAERMESTROM_KLIMA (0x1B5)", source: "fault list", in_this_dde_table: true }
-disable_in_dde:
+dde_expects:
+  - { id: 0x1B5, name: HeatFlow_LoadTorqueClimate, note: "A/C load / compressor torque" }
+
+dde_faults:
+  - { code: 4BF3, meaning: "Message WAERMESTROM_KLIMA (0x1B5)", confidence: listed, class_byte_offset: 0x1828C9 }
+
+find: "Boot without IHKA and JBE; read faults for 4BF3."
+
+disable:
   status: untested
-  method: "Neutralize DFC 4BF3. Also see jbe.yaml (same path)."
-gateway_frames: []
+  method: "Neutralize DFC 4BF3. Same message path as jbe.yaml."
+
 open_questions:
-  - "If you want the Tacoma A/C compressor driven by the DDE (M57 has a compressor clutch output), check how the DDE decides on/off without IHKA."
-bench_test: "Boot with no IHKA/JBE; see if 4BF3 is logged and whether A/C-related behavior (idle-up) matters."
+  - "How does the DDE decide A/C compressor on/off and idle-up without the IHKA message?"
+
 sources:
   - https://www.e90post.com/forums/showthread.php?t=1968857
   - https://forum.btcf.fi/filedata/fetch?id=4858215

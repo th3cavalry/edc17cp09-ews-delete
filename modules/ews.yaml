@@ -1,51 +1,33 @@
 module: ews
-name: EWS immobilizer check (in DDE calibration, gated by the CAS)
-buses: []                  # not a CAN module — a check inside the DDE's own calibration
-swap_plan: optional         # most swaps need this; skip it only if the CAS stays married to the DDE
-needed_by: [DDE]
+name: EWS immobilizer check (inside the DDE calibration, gated by the CAS)
+bus: []                       # not a CAN module: a check in the DDE's own flash
+needed_by_dde: yes            # the DDE won't run without a CAS clearance
+applies_if: "the CAS is not kept with the DDE"
 
-why: >
-  The DDE normally refuses to run unless the CAS (immobilizer) clears it over
-  PT-CAN/K-line at every start. Most swaps don't carry the CAS over, so the DDE
-  calibration has to be patched so it stops waiting on that check. This is one
-  of the few items here that is not "disable a donor module" but "patch the DDE
-  itself," since the check lives in the DDE's own flash, not in another ECU.
+dde_expects:
+  - "CAS authorization at every start"
 
-  Only skip this file while the CAS is still married to the DDE and EGS (the
-  6HP28 needs the CAS for now). Once the transmission moves to an 8HP and the
-  CAS is removed, this becomes required — one less networked module is also one
-  less thing that can fault.
+dde_faults: []
 
-gate_sites:                 # found at original 35d donor offsets in int_flash.bin, SW 1037550612
+find: >
+  Three instruction-gate sites in int_flash.bin, found at the original 35d donor offsets
+  (HW 0281017487 / SW 1037550612). Re-locate them on any other HW/SW; do not reuse offsets.
+gate_sites:
   - { offset: 0x00A4B6, original: 0x8B022022, region: "Customer Block" }
   - { offset: 0x0968D0, original: 0x8B022022, region: "App SW #0" }
   - { offset: 0x0E5F4E, original: 0x8B022022, region: "App SW #0" }
 
-patch:
-  method: instruction-gate
-  from: 0x8B022022
-  to: 0x00008212
-
-procedure: >
-  1. Pull the DDE from the vehicle/bench.
-  2. Dump internal flash to a .bin (KessV2 or equivalent bench tool).
-  3. Locate the three gate sites above (offsets are specific to HW 0281017487 /
-     SW 1037550612 — re-locate them on any other HW/SW combination, don't assume
-     the same offsets).
-  4. Patch 0x8B022022 -> 0x00008212 at each site.
-  5. Recalculate and write the correct checksums (medc17_checksum_tool.py or
-     equivalent) — an unmodified checksum after a flash edit is the single most
-     common way to brick a DDE.
-  6. Flash the corrected .bin back to the DDE.
-  7. Reinstall the DDE in the vehicle.
-
-status: untested            # patch sites found by binary comparison; not yet bench-verified running without a CAS
+disable:
+  status: untested
+  method: "instruction-gate: replace 0x8B022022 with 0x00008212 at each site."
+  procedure:
+    - "Pull the DDE and dump internal flash to a .bin."
+    - "Locate the gate sites for your HW/SW."
+    - "Apply the patch at each site."
+    - "Recalculate and write the correct checksums. A wrong checksum is the most common way to brick a DDE."
+    - "Flash the corrected file and reinstall the DDE."
 
 open_questions:
-  - "Does the instruction-gate patch fully remove the check, or only the three
-    sites found so far? Confirm by bench-running the DDE with no CAS present
-    and watching the fault list."
-  - "Offsets are tied to SW 1037550612. Re-derive them for any other software
-    version before patching."
+  - "Do these three sites fully remove the check? Confirm by bench-running with no CAS and reading the fault list."
 
-sources: []                 # found directly in this dump by binary comparison against stock
+sources: []                   # found by binary comparison against stock
