@@ -1,132 +1,106 @@
-# EDC17CP09 XDF for X5 35d Swap
+# EDC17CP09 Swap Library
 
-**Bosch MED17 (EDC17CP09) · BMW M57N2 3.0d · E70 X5 35d (US) · Engine swap ECU**
+**Bosch EDC17CP09 (DDE7.3) · BMW M57N2 3.0d · running the DDE standalone in an engine swap**
 
-TunerPro XDF for HW `0281017487`, App SW `1037550612`, Tuning Protection SW `1037513589`. 2,066 tables across 4 tiers, validated against `int_flash.bin`.
+Notes, data and tools for running an E70 X5 35d DDE outside its donor car: which donor modules the DDE expects, what it logs when they're gone, and how each can be disabled or replaced. One file per module, so you keep the modules you still use and ignore the rest.
 
----
+Reference build: 2011 X5 35d engine, DDE, 6HP28 + EGS, transfer case and CAS (all married, CAS kept) in a 3rd-gen Tacoma, with a CAN gateway between the BMW and Toyota buses. Other swaps can use the same files.
 
-## Safety
-
-This XDF is ECU-specific. Do not load it on an ECU whose HW/SW numbers differ. Incorrect addresses can corrupt calibrations and brick the unit.
-
-Keep a known-good flash tool and a backup of the stock dump before flashing any modified binary. Run `python3 tools/validate_xdf.py` after any edit.
+Nothing in here has been bench-verified yet.
 
 ---
 
-## Quick Start
+## Related repos
+
+| Repo | What's there |
+|---|---|
+| [EDC17CP09-Master-XDF-Library](https://github.com/th3cavalry/EDC17CP09-Master-XDF-Library) | TunerPro XDFs for EDC17CP09 (the X5 swap XDF moved there) |
+| [ESP32-S3-CANBUS-Gateway](https://github.com/th3cavalry/ESP32-S3-CANBUS-Gateway) | CAN gateway: translates and emulates frames between donor and chassis |
+
+No flash dumps or XDFs are kept in this repo. Use your own dump; the tools read it from wherever it is.
+
+---
+
+## Start here
+
+1. Read [DISABLING_MODULES.md](DISABLING_MODULES.md): what's known, the module table, the order to work in, and PT-CAN termination.
+2. Open the module files you're removing in [`modules/`](../modules).
+3. Look up the DDE fault codes in your own dump:
 
 ```bash
-# 1. Verify the XDF against your binary
-python3 tools/validate_xdf.py xdf/EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf bench_dumps/2012_x5_35d_bench_20261024/int_flash.bin
-
-# 2. Open in TunerPro
-#    File → Open Definition → xdf/EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf
-#    File → Open Binary → bench_dumps/2012_x5_35d_bench_20261024/int_flash.bin
-
-# 3. Tune, save, flash with checksum-verified tool
+python3 tools/dfc_table.py /path/to/int_flash.bin --known          # codes with a published name
+python3 tools/dfc_table.py /path/to/int_flash.bin --codes 4992 CD87
+python3 tools/dfc_table.py /path/to/int_flash.bin --csv > dfc.csv  # all 1,240
 ```
+
+Default offsets are for SW `1037550612` (HW `0281017487`). For other software pass `--num-offset` / `--cls-offset`; the sanity line at the top tells you if they look wrong.
 
 ---
 
-## Standalone swap: modules the DDE expects
+## Modules
 
-Each donor module gets its own file in `modules/` (DSC, cluster, JBE, climate, cruise stalk, fuel pump, crash, park brake, ComBox, battery sensor, gear selector, transfer case): who needs it, the DDE faults it causes when missing, and whether to disable or replace it. Start with [DISABLING_MODULES.md](DISABLING_MODULES.md). `tools/dfc_table.py` looks up fault codes and their class bytes in a dump.
+| Module | Plan in the reference build | File |
+|---|---|---|
+| DSC (ABS/traction) | replaced by gateway from Toyota ABS/VSC | [dsc](../modules/dsc.yaml) |
+| KOMBI (cluster) | disable | [kombi](../modules/kombi.yaml) |
+| JBE (body gateway) | disable | [jbe](../modules/jbe.yaml) |
+| IHKA (climate) | disable | [ihka](../modules/ihka.yaml) |
+| SZL (cruise stalk) | disable | [szl](../modules/szl.yaml) |
+| EKP (fuel pump) | decide | [ekp](../modules/ekp.yaml) |
+| ACSM (crash) | disable, see safety note | [acsm](../modules/acsm.yaml) |
+| EMF (park brake) | unknown | [emf](../modules/emf.yaml) |
+| ComBox | disable | [combox](../modules/combox.yaml) |
+| IBS + generator (BSD) | keep | [ibs-generator](../modules/ibs-generator.yaml) |
+| GWS (gear selector) | replaced by ESP32 | [gws-shifter](../modules/gws-shifter.yaml) |
+| VTG / ATC700 | replaced by ESP32 | [vtg-xdrive](../modules/vtg-xdrive.yaml) |
 
 ---
 
-## Repository Structure
+## Repository structure
 
 ```
-edc17cp09-ews-delete/
-├── xdf/
-│   └── EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf    # Main XDF (2,066 tables)
-├── modules/                                                     # one file per donor module (standalone)
-├── data/dfc_known.yaml                                          # fault codes with a published name
+EDC17CP09-Swap-Library/
+├── modules/                 # one file per donor module
+├── data/dfc_known.yaml      # fault codes with a published name and source
 ├── tools/
-│   ├── validate_xdf.py                                          # Reusable validator
-│   └── dfc_table.py                                             # Fault-code / class lookup in a dump
+│   ├── dfc_table.py         # fault-code / class-byte lookup in a dump (read-only)
+│   └── validate_xdf.py      # check an XDF's tables against a dump
 ├── ghidra/
-│   ├── SweepCalibPointers_UserBin.java                          # Ghidra headless sweep script
-│   └── ghidra_sweep_user_bin.json                               # 675 Ghidra-discovered maps
-├── bench_dumps/
-│   └── 2012_x5_35d_bench_20261024/
-│       ├── int_flash.bin        # 2 MB — internal PFlash (App SW #0)
-│       ├── ext_flash.bin        # 2 MB — external Spansion (App SW #1)
-│       ├── int_eeprom.bin       # 128 KB — VIN, injector data, adaptations
-│       └── history.txt          # KessV2 bench read log
-├── docs/
-│   └── README.md                # This documentation
-└── .gitignore
+│   ├── SweepCalibPointers_UserBin.java   # Ghidra headless sweep script
+│   └── ghidra_sweep_user_bin.json        # 675 maps found in SW 1037550612
+├── bench_dumps/             # bench read logs only (no .bin files)
+└── docs/
+    ├── README.md
+    └── DISABLING_MODULES.md
 ```
 
 ---
 
-## XDF v0.3 — 2,066 Tables, 4 Tiers
+## Tools
 
-| Tier | Source | Tables | Validation |
-| :--- | :--- | ---: | :--- |
-| 1/2 | myankele (re-addressed) | 230 | 200 pass, 29 suspect, 1 fail |
-| 3 | X5-donor carryover (address-sanitized) | 1,161 | 1,151 pass, 6 suspect, 4 fail |
-| 4 | Ghidra headless (this binary) | 675 | 675 pass (100%) |
+**dfc_table.py** reads the DDE's fault table (DFES_numDFC, 1,240 codes) and the class byte for each (DFES_Cls) from a dump. It never writes to the dump. Names come from `data/dfc_known.yaml`; only add a code there when a source names it.
 
-Ghidra tier: 476 1D curves (`CURVE`), 199 2D maps (`2D_MAP_WITH_AXIS`). All in app region (file offsets `0x20000-0x17FF03`), validated by code references. Categories: `1D Maps [Ghidra]`, `2D Maps [Ghidra]`.
+**validate_xdf.py** checks an XDF against a dump: axis monotonicity, constant filler, out-of-bounds reads. It reads the XDF's own `DEFAULTS` (size, byte order) before checking.
 
-Run the validator:
 ```bash
-python3 tools/validate_xdf.py xdf/EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf bench_dumps/2012_x5_35d_bench_20261024/int_flash.bin
+python3 tools/validate_xdf.py YOUR.xdf /path/to/int_flash.bin [--json]
 ```
 
----
+Fail = out of bounds or structurally impossible; suspect = verify before trusting. Exit code 1 if anything fails.
 
-## Bench Backup
-
-```
-bench_dumps/2012_x5_35d_bench_20261024/
-├── int_flash.bin        # 2 MB — internal PFlash (App SW #0)
-├── ext_flash.bin        # 2 MB — external Spansion (App SW #1)
-├── int_eeprom.bin       # 128 KB — VIN, injector data, adaptations
-└── history.txt          # KessV2 bench read log (TC1796, CRC32 verified)
-```
-
-Verified: `medc17_checksum_tool.py --json` → int_flash 9/9 valid, ext_flash 1/1 valid.
-
----
-
-## Ghidra Sweep Script
-
-`ghidra/SweepCalibPointers_UserBin.java` runs in Ghidra headless:
-
-- Imports `int_flash.bin` as Raw Binary → TriCore LE 32-bit default
-- Sweeps app region (`0x20000-0x180000`) for `ld`/`st`/`lea` operands referencing calibration addresses
-- Classifies structures (CURVE, 2D_MAP_WITH_AXIS, SCALAR, DTC_MASK, EMPTY)
-- Outputs `ghidra/ghidra_sweep_user_bin.json` with 675 validated maps
+**Ghidra sweep** (`ghidra/SweepCalibPointers_UserBin.java`) imports `int_flash.bin` as raw TriCore LE, sweeps the app region (`0x20000-0x180000`) for `ld`/`st`/`lea` operands that point at calibration data, and classifies what it finds (CURVE, 2D_MAP_WITH_AXIS, SCALAR, DTC_MASK, EMPTY).
 
 ```bash
 # Requires JDK 21 + Ghidra 12.2
-/opt/ghidra/ghidra_12.2_PUBLIC/support/analyzeHeadless \
-  ~/ghidra_proj TestBin.gpr \
-  -process "bmw_bosch_edc17cp09_exx_tc1796_bench_fullbackup_4184868305c08a238216001027f8e700_20261024144302_int_flash.bin" \
+analyzeHeadless ~/ghidra_proj Proj.gpr -import /path/to/int_flash.bin \
   -scriptPath ghidra -postScript SweepCalibPointers_UserBin.java
 ```
 
 ---
 
-## Validator Rules
-
-- Reads `DEFAULTS` (`datasizeinbits`, `lsbfirst`) before any check
-- Per-axis `mmedelementsizebits` overrides `DEFAULTS`
-- `lsbfirst=1` = little-endian; `0` = big-endian
-- Constant Z (n>1): suspect by default, fail only if `0x0000`/`0xFFFF`
-- Monotonicity: strict/non-strict, ascending/descending
-- Fail = OOB or structurally impossible; suspect = verify before trusting
-- Exit code 1 if any fail; 0 otherwise
-
----
-
 ## EWS delete (optional, lower priority)
 
-Not needed when the CAS stays with the DDE and EGS (this swap). Kept for builds that drop the CAS.
+Not needed when the CAS stays with the DDE and EGS (the reference build). Kept for builds that drop the CAS.
 
 ### EWS gate sites (reference)
 
@@ -140,12 +114,17 @@ Patch: `8B022022` → `00008212` (instruction-gate method).
 
 ---
 
-## Limitations
+## Safety
 
-- Labels are best-effort. Table titles derive from Bosch taxonomy and Ghidra structure inference. Verify against vehicle behavior before tuning.
-- Axis values: only curves with axes physically stored in flash carry real axis values. Others use linear index axes (`0...N-1`).
-- 2D orientation: dimensions are rows x columns. Vehicle-axis orientation of X/Y is not encoded in the ECU layout.
-- Ghidra tier maps have inferred dimensions from binary pattern. Treat as starting points, not ground truth.
+- Offsets are specific to HW `0281017487` / SW `1037550612`. Check yours before using any offset from here.
+- Keep a stock backup and a checksum-correcting flash tool before writing anything to a DDE.
+- Fault class values are not decoded yet. Changing them blind can hide a fault that should cause limp mode.
+
+---
+
+## Contributing
+
+Don't commit dumps, XDFs, or logs that contain a VIN or other personal data. New module files: copy a similar one in `modules/` and give a source for every claim.
 
 ---
 
@@ -153,9 +132,9 @@ Patch: `8B022022` → `00008212` (instruction-gate method).
 
 - Th3cavalry — project owner, flash acquisition, swap build
 - myankele — base XDF for SW 1037550612 (MIT)
-- Hermes (Nous Research) — automation, disassembly, XDF generation, validation
+- Hermes (Nous Research) — automation, disassembly, validation
 - Ghidra / Capstone — TriCore disassembly
 
 ---
 
-*Calibration data is provided for research and personal use. Verify every value before use on a moving vehicle.*
+*Provided for research and personal use. Verify everything before use on a moving vehicle.*

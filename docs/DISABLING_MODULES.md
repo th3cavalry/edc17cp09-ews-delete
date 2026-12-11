@@ -15,8 +15,8 @@ The DDE keeps a table of 1,240 fault codes (DFCs) and one **class** byte for eac
 `tools/dfc_table.py` reads both from your dump:
 
 ```bash
-python tools/dfc_table.py bench_dumps/*/*int_flash.bin --known     # codes with a published name
-python tools/dfc_table.py bench_dumps/*/*int_flash.bin --codes 4992 CD87
+python tools/dfc_table.py /path/to/int_flash.bin --known     # codes with a published name
+python tools/dfc_table.py /path/to/int_flash.bin --codes 4992 CD87
 ```
 
 Six CAN-related codes could be matched to a message so far (see `data/dfc_known.yaml`):

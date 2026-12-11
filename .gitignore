@@ -11,3 +11,7 @@ mpc_swapped.bin*
 mpc_ews_deleted*.bin
 original*
 *.rar
+
+# Dumps and XDFs are not kept in this repo (XDFs: EDC17CP09-Master-XDF-Library)
+*.bin
+*.xdf
