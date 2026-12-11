@@ -44,6 +44,7 @@ blind: a code can be a pure log entry or can trigger limp mode.
 | IBS + generator (BSD, not CAN) | keep | DDE | none matched | [ibs-generator](../modules/ibs-generator.yaml) |
 | GWS (gear selector) | **replaced** by ESP32 | EGS | n/a | [gws-shifter](../modules/gws-shifter.yaml) |
 | VTG / ATC700 control | **replaced** by ESP32 | none | n/a | [vtg-xdrive](../modules/vtg-xdrive.yaml) |
+| EWS bypass (CAS check, in-DDE) | **optional** — skip while CAS stays married | none (patches the DDE itself) | n/a | [ews](../modules/ews.yaml) |
 
 Kept from the donor: DDE, engine, 6HP28 + its EGS, transfer case hardware, CAS
 (`EWS` stays intact, no immobilizer delete).

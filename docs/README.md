@@ -53,6 +53,7 @@ Default offsets are for SW `1037550612` (HW `0281017487`). For other software pa
 | IBS + generator (BSD) | keep | [ibs-generator](../modules/ibs-generator.yaml) |
 | GWS (gear selector) | replaced by ESP32 | [gws-shifter](../modules/gws-shifter.yaml) |
 | VTG / ATC700 | replaced by ESP32 | [vtg-xdrive](../modules/vtg-xdrive.yaml) |
+| EWS bypass (CAS immobilizer check, in-DDE) | optional — skip while CAS stays married | [ews](../modules/ews.yaml) |
 
 ---
 
@@ -98,19 +99,9 @@ analyzeHeadless ~/ghidra_proj Proj.gpr -import /path/to/int_flash.bin \
 
 ---
 
-## EWS delete (optional, lower priority)
+## EWS bypass (optional, lower priority)
 
-Not needed when the CAS stays with the DDE and EGS (the reference build). Kept for builds that drop the CAS.
-
-### EWS gate sites (reference)
-
-Found at original 335d donor offsets in `int_flash.bin`:
-
-- `0x00A4B6` — `8B022022` — Customer Block
-- `0x0968D0` — `8B022022` — App SW #0
-- `0x0E5F4E` — `8B022022` — App SW #0
-
-Patch: `8B022022` → `00008212` (instruction-gate method).
+Patches the immobilizer check out of the DDE's own calibration, so it stops waiting on the CAS at startup. Not a donor module to disable — it lives in the DDE's flash, not in another ECU. Most swaps need it, since most don't keep the CAS; skip it only while the CAS stays married to the DDE and EGS (the reference build keeps the CAS for now, for the 6HP28 — this moves up in priority once that transmission is replaced and the CAS comes out). Gate offsets, the patch value, and the pull/dump/patch/checksum/flash/reinstall procedure are in [ews.yaml](../modules/ews.yaml).
 
 ---
 
