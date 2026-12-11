@@ -1,20 +1,19 @@
+# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
 module: ibs-generator
 name: Intelligent battery sensor (IBS) and generator regulator
 bus: [BSD]                    # single-wire serial, not CAN
 needed_by_dde: yes            # the DDE controls charging through it
 
-dde_expects:
-  - { id: 0x3B3, name: PowerManagmentConsumptionControl, from: DDE, confidence: dbc }
-  - { id: 0x3B4, name: PowerBatteryVoltage, from: DDE, confidence: dbc }
+what:
+  - "DDE, IBS and generator regulator talk over BSD (E70 training material). A bimmerforums swap thread also reports an oil-level sensor fault because the DDE sees no valid BSD signal."
 
-dde_faults: []
-
-find: "The DME, IBS and generator regulator are on BSD per the E70 training material."
-
-disable:
+where:
+  faults:
+    - "None matched. BSD faults are not identified in this table yet."
+how:
   status: not-a-disable-item
-  method: "Keep the BMW alternator and IBS wired as in the donor. A different alternator needs the DDE's BSD faults handled in the tune."
+  method_a: "Keep the BMW alternator and IBS wired as in the donor. Anything else needs its BSD faults found and handled."
 
 sources:
   - https://archive.org/download/BMWTechnicalTrainingDocuments/ST605%20E70%20Complete%20Vehicle/03a_E70%20Voltage%20Supply%20and%20Bus.pdf
-  - https://github.com/dzid26/opendbc-BMW-E8x-E9x
+  - https://www.bimmerforums.com/forum/showthread.php?p=29543204

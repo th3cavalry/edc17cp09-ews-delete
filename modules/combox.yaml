@@ -1,15 +1,15 @@
+# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
 module: combox
 name: ComBox / telematics
 bus: [K-CAN, MOST]
 needed_by_dde: no             # no DDE dependency found
 
-dde_expects: []
-dde_faults: []
-
-find: "Boot the DDE without it; if no CAN fault names it, nothing to do."
-
-disable:
+what: []
+where:
+  faults:
+    - "None. On the E70 it sits on the body/infotainment side."
+how:
   status: probably-nothing-to-do
-  method: "Remove it."
+  method_a: "Remove it. If a message fault names it on the bench, treat like any other message fault."
 
 sources: []

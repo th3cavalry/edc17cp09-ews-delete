@@ -1,25 +1,23 @@
+# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
 module: ews
 name: EWS immobilizer check (inside the DDE calibration, gated by the CAS)
 bus: []                       # not a CAN module: a check in the DDE's own flash
 needed_by_dde: yes            # the DDE won't run without a CAS clearance
 applies_if: "the CAS is not kept with the DDE"
 
-dde_expects:
-  - "CAS authorization at every start"
+what:
+  - "CAS authorization at every start."
+  - "Common practice for BMW swaps: ECU tuners ship the engine software with the EWS delete done (BimmerWorld S54 kit says so)."
 
-dde_faults: []
+where:
+  gate_sites:                 # SW 1037550612 / HW 0281017487; re-locate on any other HW/SW
+    - { offset: 0x00A4B6, original: 0x8B022022, region: "Customer Block" }
+    - { offset: 0x0968D0, original: 0x8B022022, region: "App SW #0" }
+    - { offset: 0x0E5F4E, original: 0x8B022022, region: "App SW #0" }
 
-find: >
-  Three instruction-gate sites in int_flash.bin, found at the original 35d donor offsets
-  (HW 0281017487 / SW 1037550612). Re-locate them on any other HW/SW; do not reuse offsets.
-gate_sites:
-  - { offset: 0x00A4B6, original: 0x8B022022, region: "Customer Block" }
-  - { offset: 0x0968D0, original: 0x8B022022, region: "App SW #0" }
-  - { offset: 0x0E5F4E, original: 0x8B022022, region: "App SW #0" }
-
-disable:
+how:
   status: untested
-  method: "instruction-gate: replace 0x8B022022 with 0x00008212 at each site."
+  method_a: "instruction-gate: replace 0x8B022022 with 0x00008212 at each site."
   procedure:
     - "Pull the DDE and dump internal flash to a .bin."
     - "Locate the gate sites for your HW/SW."
@@ -28,6 +26,7 @@ disable:
     - "Flash the corrected file and reinstall the DDE."
 
 open_questions:
-  - "Do these three sites fully remove the check? Confirm by bench-running with no CAS and reading the fault list."
+  - "Do these three sites fully remove the check? Confirm on the bench with no CAS and read the fault list."
 
-sources: []                   # found by binary comparison against stock
+sources:
+  - https://www.bimmerworld.com/Chips-Software/S54-Stand-Alone-Conversion-Software-Wiring.html

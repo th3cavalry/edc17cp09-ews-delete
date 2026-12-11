@@ -1,27 +1,32 @@
+# ROUGH DRAFT / UNTESTED. Addresses are for SW 1037550612 and come from the dump; the
+# method is a best guess from published EDC17 practice. Nothing here has been run on a DDE.
 module: kombi
 name: Instrument cluster (KOMBI)
 bus: [PT-CAN, K-CAN]
 needed_by_dde: yes            # the DDE logs a fault when the cluster status message is missing
 
-dde_expects:
-  - { id: 0x1B4, name: STAT_KOMBI, note: "cluster status" }
+what:
+  - { id: 0x1B4, name: STAT_KOMBI, note: "cluster status; published fault list names 4992 for it" }
   - { id: 0x2CA, name: Outside_temperature, confidence: dbc, note: "ambient temperature; DDE use unconfirmed" }
   - { id: 0x2F7, name: Units, confidence: dbc }
 
-dde_faults:
-  - { code: 4992, meaning: "Message STAT_KOMBI (0x1B4)", confidence: listed, class_byte_offset: 0x1828E4 }
+where:                         # tools/dfc_table.py DUMP --codes 4992 --near 3
+  faults:
+    - { code: 4992, confidence: listed, mask_word: 0x188420, class_byte: 0x1828E4 }
+    - { code: 4991, confidence: guess, mask_word: 0x18841E, class_byte: 0x1828E3, note: "same message family: adjacent code, same mask 018F and class 3" }
+    - { code: 4993, confidence: guess, mask_word: 0x188422, class_byte: 0x1828E5, note: "same message family" }
+  current_value: { mask: 0x018F, class: 3 }
 
-find: >
-  Boot the DDE with no cluster and read the fault memory; look for 4992. Look up the
-  class byte in your dump: python tools/dfc_table.py DUMP --codes 4992
-
-disable:
+how:
   status: untested
-  method: "Neutralize DFC 4992 (class byte). What class value means 'no storage, no reaction' is not decoded yet."
+  method_a: "Write 0xFFFF to the mask word of each fault above. (guess; see docs/RESEARCH.md)"
+  method_b: "If A does not stop the fault, also set the class byte to 0."
+
+risk: "Low. Ambient temperature from the cluster may feed an air-density correction; check after the change."
 
 open_questions:
-  - "Does the DDE use 0x1B4 for anything beyond logging?"
-  - "Does the DDE use ambient temperature from the cluster (air density, glow control)?"
+  - "Does 4991/4993 really belong to 0x1B4 (checksum/counter), or to another cluster message?"
+  - "Does the DDE use 0x2CA ambient temperature?"
 
 sources:
   - https://forum.btcf.fi/filedata/fetch?id=4858215

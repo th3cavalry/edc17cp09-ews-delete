@@ -1,29 +1,34 @@
+# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
 module: jbe
 name: Junction box electronics (K-CAN to PT-CAN gateway)
 bus: [K-CAN, PT-CAN]
 needed_by_dde: yes            # indirectly: every body-module message reaches the DDE through it
 
-dde_expects:
+what:
+  - "The JBE forwards body-module frames to PT-CAN unchanged (bimmerforums E90 CAN project). Removing it removes every one of them at once."
   - { id: 0x194, name: CruiseControlStalk, from: SZL }
   - { id: 0x1B5, name: HeatFlow_LoadTorqueClimate, from: IHKA }
   - { id: 0x1D6, name: SteeringButtons, from: SZL, confidence: dbc }
 
-dde_faults:
-  - { code: 4C03, meaning: "Message OPERATION_TEMPOMAT (0x194)", confidence: listed, class_byte_offset: 0x1828AF }
-  - { code: 4BF3, meaning: "Message WAERMESTROM_KLIMA (0x1B5)", confidence: listed, class_byte_offset: 0x1828C9 }
+where:
+  faults:
+    - "No fault of its own is known. Its effect is the sum of the szl.yaml and ihka.yaml faults plus any other body-message fault."
+  message_fault_block: >
+    In this dump the DDE's CAN-message faults are a block at DFC index 32-156 (plus index 734) that all carry
+    mask 0x018F and mostly class 3. List it with: python tools/dfc_table.py DUMP --mask 018F
+    After a bench boot with no JBE, the active faults inside that block are the ones to handle.
 
-find: >
-  The JBE forwards body-module frames to PT-CAN, so removing it removes all of them at once.
-  Boot the DDE without it and list every message-timeout fault; each one is a body-module message.
-  Check the DDE pin list for brake switch and other inputs that may be CAN rather than wired.
-
-disable:
+how:
   status: untested
-  method: "Neutralize each body-message DFC (4C03, 4BF3, plus any others the bench shows)."
+  method_a: "Write 0xFFFF to the mask word of each active message fault found on the bench."
+  method_b: "If A does not stop a fault, also set its class byte to 0."
+
+risk: "Medium. Brake-light switch, terminal status and similar may come through the JBE; some may be wired instead. Check the DDE pin list."
 
 open_questions:
-  - "Which other functions does the DDE take from the JBE (brake lamp state, A/C request, terminal status)?"
+  - "Which functions does the DDE take from the JBE besides cruise and A/C?"
 
 sources:
   - https://forum.btcf.fi/filedata/fetch?id=4858215
-  - https://workshop-manuals.com/bmw/x_series_e53/x5_3.0i_m54_offrd/7_si_techniques/27__transfer_box/2_sbt__xdrive_e53_e70_e83/page_3986/
+  - https://www.bimmerforums.com/forum/showthread.php?p=29303301
+  - https://www.bimmerforums.com/forum/showthread.php?p=29386828

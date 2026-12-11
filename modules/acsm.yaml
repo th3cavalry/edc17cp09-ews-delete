@@ -1,24 +1,27 @@
+# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
 module: acsm
 name: Crash safety module (ACSM)
 bus: [PT-CAN]
 needed_by_dde: unknown
 
-dde_expects:
+what:
   - { id: 0x135, name: CrashDisconnectControl, confidence: dbc }
   - { id: 0x1FE, name: Crash, confidence: dbc }
   - { id: 0x0D7, name: Alive_Counter_Security, confidence: dbc }
 
-dde_faults: []                # no DFC for an ACSM message matched in the table yet
+where:
+  faults:
+    - "None named. If the DDE monitors these messages the fault is inside the 018F block (python tools/dfc_table.py DUMP --mask 018F). Find it by bench boot with and without an ACSM."
 
-find: "Boot without ACSM and check the fault list for a crash-module entry."
-
-disable:
+how:
   status: unknown
-  method: "Not determined."
+  method_a: "If a fault appears: write 0xFFFF to its mask word."
 
 safety_note: >
-  The crash message is how a BMW shuts off the fuel system in a crash. Without the ACSM nothing does
-  that. If you remove it, add a separate fuel cut (inertia switch or kill switch).
+  The crash message is how a BMW cuts fuel in a crash. Without the ACSM nothing does. If you remove it,
+  fit a separate fuel cut (inertia switch or kill switch).
+
+risk: "Safety item, not a drivability one."
 
 sources:
   - https://github.com/dzid26/opendbc-BMW-E8x-E9x

@@ -1,23 +1,30 @@
+# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
 module: szl
 name: Steering column switch cluster (cruise stalk, wheel buttons)
 bus: [F-CAN, K-CAN]           # reaches the DDE through the JBE
 needed_by_dde: yes
 
-dde_expects:
+what:
   - { id: 0x194, name: CruiseControlStalk }
   - { id: 0x1D6, name: SteeringButtons, confidence: dbc }
 
-dde_faults:
-  - { code: 4C03, meaning: "Message OPERATION_TEMPOMAT (0x194)", confidence: listed, class_byte_offset: 0x1828AF }
+where:
+  faults:
+    - { code: 4C03, confidence: listed, mask_word: 0x1883B6, class_byte: 0x1828AF }
+    - { code: 4C00, confidence: guess, mask_word: 0x1883B0, class_byte: 0x1828AC, note: "run of four adjacent codes 4C00-4C03, same mask and class" }
+    - { code: 4C01, confidence: guess, mask_word: 0x1883B2, class_byte: 0x1828AD }
+    - { code: 4C02, confidence: guess, mask_word: 0x1883B4, class_byte: 0x1828AE }
+  current_value: { mask: 0x018F, class: 3 }
 
-find: "Boot without SZL; read faults for 4C03."
-
-disable:
+how:
   status: untested
-  method: "Neutralize DFC 4C03. Cruise control is lost unless 0x194 is supplied."
+  method_a: "Write 0xFFFF to the mask word of each fault above. Cruise control is lost."
+  method_b: "If A does not stop the fault, also set the class byte to 0."
+
+risk: "Low. Brake/clutch cancel inputs may be wired to the DDE; confirm on the pin list if cruise is wanted."
 
 open_questions:
-  - "Brake/clutch cancel inputs: wired to the DDE or carried on CAN?"
+  - "Are 4C00-4C02 faults of the same message (timeout, checksum, counter) or of different ones?"
 
 sources:
   - https://forum.btcf.fi/filedata/fetch?id=4858215

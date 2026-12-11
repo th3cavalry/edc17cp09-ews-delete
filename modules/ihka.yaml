@@ -1,23 +1,29 @@
+# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
 module: ihka
 name: Automatic climate control (IHKA)
 bus: [K-CAN]                  # reaches the DDE through the JBE
 needed_by_dde: yes
 
-dde_expects:
+what:
   - { id: 0x1B5, name: HeatFlow_LoadTorqueClimate, note: "A/C load / compressor torque" }
 
-dde_faults:
-  - { code: 4BF3, meaning: "Message WAERMESTROM_KLIMA (0x1B5)", confidence: listed, class_byte_offset: 0x1828C9 }
+where:
+  faults:
+    - { code: 4BF3, confidence: listed, mask_word: 0x1883EA, class_byte: 0x1828C9 }
+    - { code: 4BF2, confidence: guess, mask_word: 0x1883E8, class_byte: 0x1828C8, note: "adjacent, same mask and class" }
+    - { code: 4BF7, confidence: weak-guess, mask_word: 0x1883F0, class_byte: 0x1828CC, note: "same mask and class but not adjacent" }
+  current_value: { mask: 0x018F, class: 3 }
 
-find: "Boot without IHKA and JBE; read faults for 4BF3."
-
-disable:
+how:
   status: untested
-  method: "Neutralize DFC 4BF3. Same message path as jbe.yaml."
+  method_a: "Write 0xFFFF to the mask word of each fault above."
+  method_b: "If A does not stop the fault, also set the class byte to 0."
+
+risk: "Low. Idle-up / compressor control without this message is unknown."
 
 open_questions:
-  - "How does the DDE decide A/C compressor on/off and idle-up without the IHKA message?"
+  - "How does the DDE decide A/C compressor on/off without the message?"
 
 sources:
-  - https://www.e90post.com/forums/showthread.php?t=1968857
   - https://forum.btcf.fi/filedata/fetch?id=4858215
+  - https://www.e90post.com/forums/showthread.php?t=1968857

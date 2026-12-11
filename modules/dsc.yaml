@@ -1,39 +1,42 @@
+# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
 module: dsc
 name: Dynamic Stability Control (ABS / traction / stability)
 bus: [PT-CAN, F-CAN]
 needed_by_dde: yes            # vehicle speed, wheel speeds, torque coordination
-also_needed_by: [EGS, VTG, EMF]
+also_needed_by: [EGS, CAS, ACSM, VTG, EMF]
 
-dde_expects:
+what:
   - { id: 0x1A0, name: Speed, confidence: dbc }
   - { id: 0x0CE, name: WheelSpeeds, confidence: dbc }
   - { id: 0x19E, name: StatusDSC_KCAN, confidence: dbc }
-  - { id: 0x0B6, name: Torque_request_DSC, confidence: dbc, note: "traction/stability engine torque cut; the DDE accepts it, nothing requires it" }
-  - { id: 0x0E1, name: Wheel_torque_brake, confidence: dbc }
+  - { id: 0x0C4, name: SteeringAngle, confidence: fault-list, note: "other DDE variants log a fault for it" }
+  - { id: 0x0B6, name: Torque_request_DSC, confidence: dbc, note: "engine torque cut for traction/stability; the DDE accepts it, nothing requires it" }
 
-dde_faults:
-  - { code: 3F62, meaning: "Vehicle speed signal via CAN", confidence: listed, class_byte_offset: 0x182BD8 }
+where:
+  faults:
+    - { code: 3F62, confidence: listed, mask_word: 0x188A08, class_byte: 0x182BD8, note: "vehicle speed via CAN; a different family from the message faults: mask 0x0047, pcode 0x0500" }
+    - "Faults for 0x1A0 / 0x19E / 0x0C4 / 0x0CE timeouts: published lists give codes (A550, A3B9, D517, D515, E597...) that are NOT in this DDE's table. Find this DDE's own by bench boot, most likely inside the 018F block."
+  current_value: { mask: 0x0047, class: 3 }
+  others_that_complain_without_dsc:
+    - "ACSM: no vehicle speed from DSC (fault 93FB in published lists)"
+    - "CAS: road-speed signal faults (A0B5, A118)"
 
-find: >
-  Boot the DDE with no DSC and list the faults. 3F62 is the speed fault; others tied to 0x0CE / 0x19E
-  are not identified yet.
-
-disable:
+how:
   status: untested
-  method: >
-    Neutralize DFC 3F62 (and the wheel-speed / status faults once identified). Without a speed
-    signal the DDE has no vehicle speed: expect speed-dependent functions (limiter, cruise,
-    idle/ISC) to be affected. Whether the DDE has a speed-based limp reaction is not confirmed.
+  method_a: "Write 0xFFFF to the mask word of 3F62 and of each speed/status/steering timeout fault found on the bench."
+  method_b: "If A does not stop the fault, also set the class byte to 0."
+  consequence: "The DDE has no vehicle speed. Speed-based functions (limiter, cruise, idle control) are affected; whether a limp reaction exists is unknown."
+
+risk: "Medium to high. Vehicle speed is used by many functions. If the DDE needs a speed value rather than just no fault, it has to be supplied instead of disabled."
 
 notes:
-  - "DSC and EMF carry the PT-CAN terminating resistors in the E70. Removing both leaves the bus unterminated; see docs/DISABLING_MODULES.md."
+  - "DSC and EMF carry the PT-CAN terminating resistors in the E70. See docs/DISABLING_MODULES.md."
 
 open_questions:
-  - "Which DFCs fire for the 0x0CE / 0x19E timeouts on this software?"
-  - "Does the DDE refuse to run, or only log, with no speed signal?"
+  - "Does the DDE run normally with no speed signal, or does it limit anything?"
 
 sources:
-  - https://github.com/dzid26/opendbc-BMW-E8x-E9x
-  - https://www.e90post.com/forums/showthread.php?t=1968857
-  - https://archive.org/download/BMWTechnicalTrainingDocuments/ST605%20E70%20Complete%20Vehicle/03a_E70%20Voltage%20Supply%20and%20Bus.pdf
   - https://forum.btcf.fi/filedata/fetch?id=4858215
+  - https://g42.bimmerpost.com/forums/showthread.php?p=29547823
+  - https://github.com/dzid26/opendbc-BMW-E8x-E9x
+  - https://archive.org/download/BMWTechnicalTrainingDocuments/ST605%20E70%20Complete%20Vehicle/03a_E70%20Voltage%20Supply%20and%20Bus.pdf

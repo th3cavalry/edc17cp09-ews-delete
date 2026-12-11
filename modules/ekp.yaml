@@ -1,22 +1,29 @@
+# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
 module: ekp
 name: Electric fuel pump control (EKP / EKPS)
 bus: [PT-CAN]
 needed_by_dde: yes
 
-dde_expects:
-  - { id: 0x335, name: STAT_EKP, note: "pump status" }
+what:
+  - { id: 0x335, name: STAT_EKP, note: "pump status; a bimmerforums swap thread says the E9x pump is controlled by the EKP over CAN" }
 
-dde_faults:
-  - { code: 49B8, meaning: "Message STAT_EKP (0x335)", confidence: listed, class_byte_offset: 0x1828D2 }
+where:
+  faults:
+    - { code: 49B8, confidence: listed, mask_word: 0x1883FC, class_byte: 0x1828D2 }
+    - { code: 49B7, confidence: guess, mask_word: 0x1883FA, class_byte: 0x1828D1, note: "adjacent, same mask and class" }
+  current_value: { mask: 0x018F, class: 3 }
 
-find: "Boot with no pump module; read faults for 49B8. Check how your donor harness drives the pump (relay output vs CAN-controlled module)."
+how:
+  status: untested
+  method_a: "Only if the BMW pump module is not used: write 0xFFFF to the mask word of each fault above."
+  method_b: "Not recommended. The DDE may refuse to command the pump without the module's status."
 
-disable:
-  status: depends
-  method: "Only if the BMW pump module is not used. Fuel delivery is not something to disable blind; confirm how the DDE commands the pump first."
+risk: "High. This is fuel delivery. Do not disable blind; prefer to keep the pump module (or supply the status) and confirm on the bench what the DDE does when it is absent."
 
 open_questions:
-  - "Is the pump on this donor CAN-controlled (EKPS) or relay-driven?"
+  - "Does the DDE only log the missing status, or does it also stop commanding the pump / cut fuel?"
+  - "Is the E70 35d pump CAN-controlled (EKPS) or relay-driven?"
 
 sources:
   - https://forum.btcf.fi/filedata/fetch?id=4858215
+  - https://www.bimmerforums.com/forum/showthread.php?p=29800650

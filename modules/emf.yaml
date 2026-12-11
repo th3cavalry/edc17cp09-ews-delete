@@ -1,20 +1,19 @@
+# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
 module: emf
 name: Electromechanical parking brake (EMF)
 bus: [PT-CAN]
 needed_by_dde: unknown        # no DDE dependency found; EGS dependency suspected, not confirmed
 
-dde_expects: []
-dde_faults: []
-
-find: "Boot the DDE and EGS without it and check both fault lists."
-
-disable:
+what: []
+where:
+  faults:
+    - "None known for the DDE. Check the DDE and EGS fault lists on a bench boot."
+how:
   status: unknown
-  method: "Not determined."
+  method_a: "Not determined."
 
 notes:
   - "Carries a PT-CAN terminating resistor (with DSC). See docs/DISABLING_MODULES.md."
 
 sources:
   - https://archive.org/download/BMWTechnicalTrainingDocuments/ST605%20E70%20Complete%20Vehicle/03a_E70%20Voltage%20Supply%20and%20Bus.pdf
-  - https://github.com/dzid26/opendbc-BMW-E8x-E9x

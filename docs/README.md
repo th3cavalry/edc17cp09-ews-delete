@@ -6,7 +6,8 @@ A reference for running an E70 X5 35d DDE outside its donor car. It lists the mo
 to, what it logs when each is missing, where to find that in a dump, and how to disable it. One file
 per module, so you pick the ones that apply to your build.
 
-Nothing here is bench-verified yet.
+**Rough draft, untested.** Addresses come from a real dump; the disable methods are best guesses from
+published EDC17 practice. Read [RESEARCH.md](RESEARCH.md) for what is known versus guessed, and the bench test plan.
 
 ---
 
@@ -22,18 +23,19 @@ No flash dumps or XDFs are kept in this repo. Use your own dump.
 
 ## Start here
 
-1. Read [DISABLING_MODULES.md](DISABLING_MODULES.md) for the module table and method.
+1. Read [DISABLING_MODULES.md](DISABLING_MODULES.md) for the module table and method, and [RESEARCH.md](RESEARCH.md) for the evidence.
 2. Open the module files that apply to you in [`modules/`](../modules).
 3. Look up fault codes in your own dump:
 
 ```bash
 python3 tools/dfc_table.py /path/to/int_flash.bin --known
 python3 tools/dfc_table.py /path/to/int_flash.bin --codes 4992 CD87
+python3 tools/dfc_table.py /path/to/int_flash.bin --mask 018F      # the CAN-message fault block
 python3 tools/dfc_table.py /path/to/int_flash.bin --csv > dfc.csv
 ```
 
 Default offsets are for SW `1037550612` (HW `0281017487`). For other software pass `--num-offset` /
-`--cls-offset`; the sanity line at the top tells you if they look wrong.
+`--cls-offset` / `--mask-offset`; the sanity line at the top tells you if they look wrong.
 
 ---
 
@@ -70,6 +72,7 @@ EDC17CP09-Swap-Library/
 ├── bench_dumps/             # bench read logs only (no .bin files)
 └── docs/
     ├── README.md
+    ├── RESEARCH.md
     └── DISABLING_MODULES.md
 ```
 
@@ -77,7 +80,7 @@ EDC17CP09-Swap-Library/
 
 ## Tools
 
-**dfc_table.py** reads the DDE's fault table (DFES_numDFC, 1,240 codes) and the class byte for each (DFES_Cls) from a dump. It never writes to the dump. Names come from `data/dfc_known.yaml`; only add a code there when a source names it.
+**dfc_table.py** reads the DDE's fault table (DFES_numDFC, 1,240 codes) with the class byte (DFES_Cls) and mask word for each from a dump. It never writes to the dump. Names come from `data/dfc_known.yaml`; only add a code there when a source names it.
 
 **validate_xdf.py** checks an XDF against a dump: axis monotonicity, constant filler, out-of-bounds reads. It reads the XDF's own `DEFAULTS` (size, byte order) before checking.
 
@@ -109,7 +112,7 @@ offsets, the patch value and the procedure are in [ews.yaml](../modules/ews.yaml
 
 - Offsets are specific to HW `0281017487` / SW `1037550612`. Check yours before using any offset from here.
 - Keep a stock backup and a checksum-correcting flash tool before writing anything to a DDE.
-- Fault class values are not decoded yet. Changing them blind can hide a fault that should cause limp mode.
+- Fault class and mask values are not decoded yet. Changing them blind can hide a fault that should cause limp mode.
 
 ---
 

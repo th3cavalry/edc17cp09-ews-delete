@@ -1,5 +1,9 @@
 # Modules to disable for a standalone DDE
 
+> **Rough draft, untested.** Addresses come from a real dump (SW 1037550612); the disable method is a
+> best guess from published EDC17 practice. See [RESEARCH.md](RESEARCH.md) for what is known, what is
+> guessed, and the bench test plan.
+
 A standalone DDE runs without the rest of the donor car. Each module the DDE listens to leaves
 a message-timeout fault when it is missing. For every module this repo answers three things:
 
@@ -15,14 +19,14 @@ not tried on a real DDE. Nothing here is bench-verified yet.
 
 ## Modules
 
-| Module | Bus | DDE fault | Disable | File |
+| Module | Bus | DDE fault (+ guessed family) | Guess | File |
 |---|---|---|---|---|
-| KOMBI (cluster) | PT-CAN | 4992 | neutralize DFC | [kombi](../modules/kombi.yaml) |
-| JBE (body gateway) | K-CAN to PT-CAN | 4C03, 4BF3 | neutralize each body-message DFC | [jbe](../modules/jbe.yaml) |
-| IHKA (climate) | K-CAN | 4BF3 | neutralize DFC | [ihka](../modules/ihka.yaml) |
-| SZL (cruise stalk) | F-CAN / K-CAN | 4C03 | neutralize DFC (loses cruise) | [szl](../modules/szl.yaml) |
-| DSC (ABS / traction) | PT-CAN / F-CAN | 3F62 | neutralize DFC (loses vehicle speed) | [dsc](../modules/dsc.yaml) |
-| EKP (fuel pump control) | PT-CAN | 49B8 | only if the BMW pump module is not used | [ekp](../modules/ekp.yaml) |
+| KOMBI (cluster) | PT-CAN | 4992 (4991, 4993) | mask word to 0xFFFF | [kombi](../modules/kombi.yaml) |
+| JBE (body gateway) | K-CAN to PT-CAN | via 4C03, 4BF3, others | mask word to 0xFFFF for each active message fault | [jbe](../modules/jbe.yaml) |
+| IHKA (climate) | K-CAN | 4BF3 (4BF2, 4BF7) | mask word to 0xFFFF | [ihka](../modules/ihka.yaml) |
+| SZL (cruise stalk) | F-CAN / K-CAN | 4C03 (4C00-4C02) | mask word to 0xFFFF (loses cruise) | [szl](../modules/szl.yaml) |
+| DSC (ABS / traction) | PT-CAN / F-CAN | 3F62 + timeouts found on bench | mask word to 0xFFFF (loses vehicle speed) | [dsc](../modules/dsc.yaml) |
+| EKP (fuel pump control) | PT-CAN | 49B8 (49B7) | only if the BMW pump module is not used; high risk | [ekp](../modules/ekp.yaml) |
 | EWS / CAS check | in DDE flash | n/a | patch three gate sites + checksums | [ews](../modules/ews.yaml) |
 | ACSM (crash) | PT-CAN | none matched | undetermined, see safety note | [acsm](../modules/acsm.yaml) |
 | EMF (park brake) | PT-CAN | none matched | undetermined | [emf](../modules/emf.yaml) |
@@ -31,20 +35,25 @@ not tried on a real DDE. Nothing here is bench-verified yet.
 
 ## How the fault table works
 
-The DDE keeps 1,240 fault codes (DFCs) and one **class** byte for each. `tools/dfc_table.py`
-reads both from your dump:
+The DDE keeps 1,240 fault codes (DFCs). Each has a **class** byte and a 16-bit **mask word** (most
+likely the disable mask). `tools/dfc_table.py` reads all three from your dump:
 
 ```bash
 python tools/dfc_table.py /path/to/int_flash.bin --known
 python tools/dfc_table.py /path/to/int_flash.bin --codes 4992 CD87
+python tools/dfc_table.py /path/to/int_flash.bin --codes 4992 --near 3     # neighbours
+python tools/dfc_table.py /path/to/int_flash.bin --mask 018F               # the CAN-message block
 ```
 
 Six CAN-related codes are matched to a message so far (`data/dfc_known.yaml`): `CD87` (PT-CAN
 communication), `3F62` (vehicle speed via CAN), `4992` (cluster 0x1B4), `4C03` (cruise stalk 0x194),
 `4BF3` (A/C heat flow 0x1B5), `49B8` (fuel pump status 0x335). All have class 3, as do 622 other codes.
 
-**Not decoded yet:** which class value means "do not store, no reaction", and the names of the other
-~1,200 codes. Do not change class bytes blind: a code can be a pure log entry or can trigger limp mode.
+The four message faults above all have mask `0x018F`. 115 faults share it, in a block at index 32-156,
+which is very likely the DDE's list of CAN-message faults. First guess for switching one off: write
+`0xFFFF` to its mask word (224 faults already carry that value). **Not decoded yet:** the bit meanings
+of the mask, the meaning of the class values, and the names of the other ~1,200 codes. Do not change
+these blind: a hidden fault can still cause a reaction (see RESEARCH.md).
 
 ## Finding what else needs disabling
 
