@@ -12,7 +12,7 @@ has, and where the class byte lives in the file.
   python tools/dfc_table.py DUMP.bin --csv > dfc.csv          everything
   python tools/dfc_table.py DUMP.bin --cls 3 --known          filter by class
 
-Offsets default to SW 1037550612 (the X5 swap XDF in this repo). For another
+Offsets default to SW 1037550612 (HW 0281017487). For another
 software version pass --num-offset / --cls-offset; the sanity check at the
 start tells you if they don't look right.
 
