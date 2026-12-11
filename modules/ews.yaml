@@ -1,32 +1,45 @@
-# ROUGH DRAFT / UNTESTED. See kombi.yaml header.
+# UNVERIFIED. The earlier three-site patch has been withdrawn (see findings). Nothing here is bench-tested.
 module: ews
-name: EWS immobilizer check (inside the DDE calibration, gated by the CAS)
-bus: []                       # not a CAN module: a check in the DDE's own flash
-needed_by_dde: yes            # the DDE won't run without a CAS clearance
-applies_if: "the CAS is not kept with the DDE"
+name: EWS / CAS immobilizer authorization (DDE side)
+bus: []                       # not a CAN module: DDE and CAS share a secret (ISN) checked at start
+needed_by_dde: yes            # without a matching CAS the DDE does not open the injectors
+applies_if: "the CAS is removed, or the DDE is paired to a different CAS"
 
 what:
-  - "CAS authorization at every start."
-  - "Common practice for BMW swaps: ECU tuners ship the engine software with the EWS delete done (BimmerWorld S54 kit says so)."
+  - "DDE and CAS hold the same ISN. On a mismatch the DDE does not release injection; a published symptom is an EWS tampering fault (2E3C) and crank/no-start."
+  - "Two ways to solve it: (1) make the DDE and CAS agree (write the CAS's ISN into the DDE, or the reverse); (2) remove the check from the DDE software (an 'immo off' file)."
+  - "Commercial services exist for EDC17CP09 in both forms and list the E70 X5 35d. The method is not published."
+
+findings:                     # SW 1037550612, from the dump
+  - "The pattern 8B 02 20 22 occurs exactly three times: 0x00A4B6, 0x0968D0, 0x0E5F4E."
+  - "Each is `ne d2,d2,0` at the end of a small function: load a RAM word, `and d2,d4,d15`, `ne d2,d2,0`, `ret`. That is a generic 'is this flag set' accessor, not an immobilizer check. Site 0x00A4B6 reads RAM at 0xD0003ECC; the three read different words."
+  - "No direct CALL/CALLA/J to these functions was found by a byte scan, so what they are used for is unknown."
+  - "The earlier patch (force the result to 1 at all three sites) is withdrawn: it would force whatever flag they test to 'set' for every caller, and nothing links them to the CAS check."
 
 where:
-  gate_sites:                 # SW 1037550612 / HW 0281017487; re-locate on any other HW/SW
-    - { offset: 0x00A4B6, original: 0x8B022022, region: "Customer Block" }
-    - { offset: 0x0968D0, original: 0x8B022022, region: "App SW #0" }
-    - { offset: 0x0E5F4E, original: 0x8B022022, region: "App SW #0" }
+  status: not-located
+  to_find:
+    - "The routine that compares the DDE's stored ISN with the one the CAS sends, and the flag that gates injection release."
+    - "Where the ISN is stored (calibration/customer block vs EEPROM emulation)."
 
 how:
-  status: untested
-  method_a: "instruction-gate: replace 0x8B022022 with 0x00008212 at each site."
-  procedure:
-    - "Pull the DDE and dump internal flash to a .bin."
-    - "Locate the gate sites for your HW/SW."
-    - "Apply the patch at each site."
-    - "Recalculate and write the correct checksums. A wrong checksum is the most common way to brick a DDE."
-    - "Flash the corrected file and reinstall the DDE."
+  status: unverified
+  option_1_isn_match:
+    description: "Pair the DDE to the CAS it will run with. No flash change to the DDE logic; the usual route for a swap that keeps a CAS."
+    note: "Needs a tool that reads the ISN from the CAS and writes it to the DDE (or the reverse). Not covered here."
+  option_2_code_patch:
+    description: "Remove the gate in the DDE flash, then correct checksums. Not defined yet."
+    procedure:
+      - "Bench-boot the DDE with no CAS and read the fault memory; note the EWS-related fault and whether injection is released."
+      - "Find what sets that fault (it will be in the DFC table: use tools/dfc_table.py with the fault code), then trace the code that decides it. Needs a TriCore disassembler (Ghidra)."
+      - "Patch the decision, correct checksums, flash, boot again."
+    warning: "A wrong checksum can brick a DDE. Keep the stock dump and a recovery path first."
 
 open_questions:
-  - "Do these three sites fully remove the check? Confirm on the bench with no CAS and read the fault list."
+  - "Which fault code does this DDE log for a missing/mismatched CAS?"
+  - "Is the ISN check in code, in calibration, or both?"
 
 sources:
+  - https://www.rpmmotorsport.net/collections/all/products/bmw-used-dde-ecu-data-transfer-cloning-service-years-2009-to-2018-copy
+  - https://g42.bimmerpost.com/forums/showthread.php?p=30927818
   - https://www.bimmerworld.com/Chips-Software/S54-Stand-Alone-Conversion-Software-Wiring.html
