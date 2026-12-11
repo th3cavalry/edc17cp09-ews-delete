@@ -29,14 +29,23 @@ python3 tools/validate_xdf.py xdf/EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.
 
 ---
 
+## Standalone swap: modules the DDE expects
+
+Each donor module gets its own file in `modules/` (DSC, cluster, JBE, climate, cruise stalk, fuel pump, crash, park brake, ComBox, battery sensor, gear selector, transfer case): who needs it, the DDE faults it causes when missing, and whether to disable or replace it. Start with [DISABLING_MODULES.md](DISABLING_MODULES.md). `tools/dfc_table.py` looks up fault codes and their class bytes in a dump.
+
+---
+
 ## Repository Structure
 
 ```
 edc17cp09-ews-delete/
 ├── xdf/
 │   └── EDC17CP09_HW0281017487_SW1037550612_X5swap_v0.3.xdf    # Main XDF (2,066 tables)
+├── modules/                                                     # one file per donor module (standalone)
+├── data/dfc_known.yaml                                          # fault codes with a published name
 ├── tools/
-│   └── validate_xdf.py                                          # Reusable validator
+│   ├── validate_xdf.py                                          # Reusable validator
+│   └── dfc_table.py                                             # Fault-code / class lookup in a dump
 ├── ghidra/
 │   ├── SweepCalibPointers_UserBin.java                          # Ghidra headless sweep script
 │   └── ghidra_sweep_user_bin.json                               # 675 Ghidra-discovered maps
@@ -103,18 +112,6 @@ Verified: `medc17_checksum_tool.py --json` → int_flash 9/9 valid, ext_flash 1/
 
 ---
 
-## EWS Gate Sites (Reference)
-
-Found at original 335d donor offsets in `int_flash.bin`:
-
-- `0x00A4B6` — `8B022022` — Customer Block
-- `0x0968D0` — `8B022022` — App SW #0
-- `0x0E5F4E` — `8B022022` — App SW #0
-
-Patch: `8B022022` → `00008212` (instruction-gate method).
-
----
-
 ## Validator Rules
 
 - Reads `DEFAULTS` (`datasizeinbits`, `lsbfirst`) before any check
@@ -124,6 +121,22 @@ Patch: `8B022022` → `00008212` (instruction-gate method).
 - Monotonicity: strict/non-strict, ascending/descending
 - Fail = OOB or structurally impossible; suspect = verify before trusting
 - Exit code 1 if any fail; 0 otherwise
+
+---
+
+## EWS delete (optional, lower priority)
+
+Not needed when the CAS stays with the DDE and EGS (this swap). Kept for builds that drop the CAS.
+
+### EWS gate sites (reference)
+
+Found at original 335d donor offsets in `int_flash.bin`:
+
+- `0x00A4B6` — `8B022022` — Customer Block
+- `0x0968D0` — `8B022022` — App SW #0
+- `0x0E5F4E` — `8B022022` — App SW #0
+
+Patch: `8B022022` → `00008212` (instruction-gate method).
 
 ---
 
