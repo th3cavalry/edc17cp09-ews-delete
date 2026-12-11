@@ -1,0 +1,28 @@
+module: gws-shifter
+name: Gear selector (GWS) as seen by the EGS
+buses: [PT-CAN, LIN]
+swap_plan: replaced        # Toyota shifter read by an ESP32, sent to the EGS as the GWS would
+needed_by: [EGS, CAS]
+
+why: >
+  The 6HP28's controller (EGS) needs the selector position over CAN. The DBC shows a
+  GWS heartbeat (0x4DE) and EGS outputs (0xB5, 0xBA, 0x1A2, 0x1D2, 0x304). Your ESP32
+  reads the Tacoma shifter's hall sensors (P R N D, sport, +/-) and produces the
+  frames the EGS expects. The 0x4DE heartbeat also carries an ignition-off flag.
+messages_expected_from_selector:
+  - { id: 0x4DE, name: GWS_ShiftLeverHeartbeat, confidence: dbc, note: "has an IgnOff signal" }
+  - "lever position / shift request frame: ID not confirmed from the sources; capture from a donor GWS or the donor car"
+messages_from_egs:
+  - { id: 0x0B5, name: Torque_request_EGS }
+  - { id: 0x0BA, name: TransmissionData }
+  - { id: 0x1A2, name: TransimissionData2 }
+  - { id: 0x1D2, name: TransmissionDataDisplay }
+  - { id: 0x304, name: Status_Gang }
+disable_in_dde: { status: n/a }
+open_questions:
+  - "Park lock: the 6HP has an electric park lock (via the CAS/EGS) and the shift-out-of-park requires brake and key state; confirm the exact sequence with the donor."
+  - "Where does the GWS sit on the bus in the E70 (PT-CAN vs LIN into the JBE)? The training doc lists the selector module on LIN."
+bench_test: "Transmission on the bench with EGS + CAS: send selector frames, watch 0x1D2 / 0x304 for the gear state."
+sources:
+  - https://github.com/dzid26/opendbc-BMW-E8x-E9x
+  - https://archive.org/download/BMWTechnicalTrainingDocuments/ST605%20E70%20Complete%20Vehicle/03a_E70%20Voltage%20Supply%20and%20Bus.pdf

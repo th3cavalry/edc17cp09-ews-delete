@@ -1,0 +1,21 @@
+module: szl
+name: Steering column switch cluster (cruise stalk, wheel buttons)
+buses: [F-CAN, K-CAN]
+swap_plan: disable         # Toyota stalk / cruise (if wanted, see open_questions)
+needed_by: [DDE]
+
+why: "The DDE handles cruise control from the stalk message and logs a fault if it disappears."
+messages_sent:
+  - { id: 0x194, name: CruiseControlStalk, use: "cruise stalk position", confidence: dbc+fault-list }
+  - { id: 0x1D6, name: SteeringButtons,    use: "wheel buttons", confidence: dbc }
+dde_faults_known:
+  - { code: 4C03, meaning: "Message OPERATION_TEMPOMAT (0x194)", source: "fault list", in_this_dde_table: true }
+disable_in_dde: { status: untested, method: "Neutralize DFC 4C03." }
+gateway_frames:
+  - "cruise_stalk (not written): only if you want cruise control. The Toyota stalk would be read by an ESP32 or the gateway and sent as 0x194; the DDE does the cruise logic."
+open_questions:
+  - "Do you want cruise control on the DDE? If yes the stalk must produce 0x194 and the brake/clutch cancel inputs must reach the DDE."
+bench_test: "Boot without SZL; confirm 4C03 is logged; later send a fake 0x194 and watch cruise state in the DDE data."
+sources:
+  - https://forum.btcf.fi/filedata/fetch?id=4858215
+  - https://github.com/dzid26/opendbc-BMW-E8x-E9x

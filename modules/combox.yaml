@@ -1,0 +1,14 @@
+module: combox
+name: ComBox / telematics unit
+buses: [K-CAN, MOST]
+swap_plan: disable
+needed_by: []              # listed in your plan; no DDE dependency found yet
+
+why: >
+  You listed it as something that could cause CAN errors. No DDE fault tied to the
+  ComBox has been found in the sources. On the E70 it sits on the body/infotainment
+  side (K-CAN/MOST), so the DDE most likely doesn't talk to it directly.
+dde_faults_known: []
+disable_in_dde: { status: probably-nothing-to-do }
+bench_test: "Boot the DDE without it; if no CAN fault names it, drop this file's concerns."
+sources: []

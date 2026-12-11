@@ -1,0 +1,20 @@
+module: ibs-generator
+name: Intelligent battery sensor (IBS) and generator regulator
+buses: [BSD]               # single-wire serial, NOT CAN
+swap_plan: keep            # or replace with a conventional alternator and disable
+needed_by: [DDE]
+
+why: >
+  The E70 training material lists the DME, the intelligent battery sensor and the
+  generator regulator on the BSD interface. The DDE controls charging through it.
+  If the BMW alternator and IBS stay on the engine, wire them as in the donor.
+  If you swap in a different alternator, the DDE's BSD faults must be handled
+  in the tune, and the DDE's charging-related logic can misbehave.
+messages_sent:
+  - { id: 0x3B3, name: PowerManagmentConsumptionControl, from: DDE, confidence: dbc }
+  - { id: 0x3B4, name: PowerBatteryVoltage,              from: DDE, confidence: dbc }
+dde_faults_known: []
+disable_in_dde: { status: n/a-if-kept }
+sources:
+  - https://archive.org/download/BMWTechnicalTrainingDocuments/ST605%20E70%20Complete%20Vehicle/03a_E70%20Voltage%20Supply%20and%20Bus.pdf
+  - https://github.com/dzid26/opendbc-BMW-E8x-E9x

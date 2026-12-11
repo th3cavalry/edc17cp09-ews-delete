@@ -1,0 +1,35 @@
+module: jbe
+name: Junction box electronics (K-CAN to PT-CAN gateway)
+buses: [K-CAN, PT-CAN]
+swap_plan: disable
+needed_by: [DDE]
+
+why: >
+  In the E70 the JBE is the gateway between the body bus (K-CAN, 100 kbit/s) and
+  the PT-CAN. Anything the DDE hears from body modules (steering-column switches,
+  climate, brake light, central locking state) arrives on PT-CAN through it.
+  Removing the JBE removes all of those frames at once, so every body-message fault
+  in the DDE needs to go with it.
+
+messages_sent_via_gateway:       # sent by body modules, forwarded to PT-CAN
+  - { id: 0x194, name: CruiseControlStalk, from: SZL,  use: "cruise stalk; the DDE has a fault for it", confidence: fault-list }
+  - { id: 0x1B5, name: HeatFlow_LoadTorqueClimate, from: IHKA, use: "A/C load; the DDE has a fault for it", confidence: fault-list }
+  - { id: 0x1D6, name: SteeringButtons, from: SZL, use: "wheel buttons", confidence: dbc }
+dde_faults_known:
+  - { code: 4C03, meaning: "Message OPERATION_TEMPOMAT (0x194)", source: "fault list", in_this_dde_table: true }
+  - { code: 4BF3, meaning: "Message WAERMESTROM_KLIMA (0x1B5)", source: "fault list", in_this_dde_table: true }
+dde_faults_unknown: >
+  Brake-light switch, terminal-30 status, A/C compressor request and similar may be
+  hard-wired or CAN. Check the DDE pin list and the bench fault list.
+
+disable_in_dde:
+  status: untested
+  method: "Same approach as kombi: neutralize each body-message DFC (4C03, 4BF3, ...)."
+open_questions:
+  - "Which functions does the DDE take from the JBE besides cruise and A/C (brake lamp, alternator load, fuel level)? Fuel level is not a DDE input, but check."
+  - "A/C compressor: M57 compressor clutch control; decide if the Tacoma A/C is used (then gateway or hard-wire)."
+bench_test: "Boot with no JBE, read faults, map each to a message ID, then neutralize one by one."
+
+sources:
+  - https://workshop-manuals.com/bmw/x_series_e53/x5_3.0i_m54_offrd/7_si_techniques/27__transfer_box/2_sbt__xdrive_e53_e70_e83/page_3986/
+  - https://forum.btcf.fi/filedata/fetch?id=4858215

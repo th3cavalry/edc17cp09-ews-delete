@@ -1,0 +1,36 @@
+# Fault codes (DFCs) whose meaning we have a published source for.
+# Keys are the 16-bit hex codes as stored in the DDE's DFES_numDFC table.
+# Only add a code when a source names it; leave the rest unnamed.
+# `confidence`: listed = a third-party fault list names it AND the code exists in
+# this DDE's table; bench = confirmed by reading it from a real DDE on the bench.
+codes:
+  CD87:
+    meaning: "DDE: PT-CAN communication fault"
+    module: "bus (any)"
+    confidence: listed
+    source: https://app.fabucar.de/beitraege/8da192a3-435b-4f4c-831c-df69d3192598/diverse-kontrollleuchten-an-und-ausfall-drehzahl-und-khltempanzeige--bmw-x3-
+  3F62:
+    meaning: "Vehicle speed signal via CAN"
+    module: dsc
+    confidence: listed
+    source: https://forum.btcf.fi/filedata/fetch?id=4858215
+  4992:
+    meaning: "Message STAT_KOMBI (0x1B4), instrument cluster status"
+    module: kombi
+    confidence: listed
+    source: https://forum.btcf.fi/filedata/fetch?id=4858215
+  4C03:
+    meaning: "Message OPERATION_TEMPOMAT (0x194), cruise control stalk"
+    module: szl
+    confidence: listed
+    source: https://forum.btcf.fi/filedata/fetch?id=4858215
+  4BF3:
+    meaning: "Message WAERMESTROM_KLIMA (0x1B5), climate heat flow / load torque"
+    module: ihka
+    confidence: listed
+    source: https://forum.btcf.fi/filedata/fetch?id=4858215
+  49B8:
+    meaning: "Message STAT_EKP (0x335), electric fuel pump status"
+    module: ekp
+    confidence: listed
+    source: https://forum.btcf.fi/filedata/fetch?id=4858215

@@ -1,0 +1,19 @@
+module: emf
+name: Electromechanical parking brake (EMF)
+buses: [PT-CAN]
+swap_plan: unknown         # Toyota parking brake stays; check what the EGS wants from it
+needed_by: [EGS]           # not confirmed
+
+why: >
+  The E70 has an EMF and it is one of only two PT-CAN terminating nodes (with DSC).
+  It takes its commands from the DSC (0x1A7 actuation_request_EMF) and the EGS may
+  use park-brake state for shifting out of P / hill hold. Not confirmed.
+messages_sent: []           # no EMF-sent IDs found in the sources yet
+dde_faults_known: []
+disable_in_dde: { status: unknown }
+open_questions:
+  - "Does the EGS or DDE require a park-brake status frame? Check the EGS fault list on the bench."
+  - "Termination: see docs/DISABLING_MODULES.md."
+sources:
+  - https://archive.org/download/BMWTechnicalTrainingDocuments/ST605%20E70%20Complete%20Vehicle/03a_E70%20Voltage%20Supply%20and%20Bus.pdf
+  - https://github.com/dzid26/opendbc-BMW-E8x-E9x

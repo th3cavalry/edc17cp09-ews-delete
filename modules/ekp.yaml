@@ -1,0 +1,20 @@
+module: ekp
+name: Electric fuel pump (EKP / EKPS control)
+buses: [PT-CAN]
+swap_plan: decide          # keep the X5 pump module, or run a separate pump and disable the fault
+needed_by: [DDE]
+
+why: >
+  The DDE has a fault for a missing pump status message (0x335). If the X5 in-tank
+  pump module (with its control electronics) goes into the Tacoma, it must stay on
+  PT-CAN; if you use another lift pump, the DDE still needs to command/see it
+  or have that fault neutralized. Fuel delivery is not something to guess at.
+messages_sent:
+  - { id: 0x335, name: STAT_EKP, use: "pump status to the DDE", confidence: fault-list }
+dde_faults_known:
+  - { code: 49B8, meaning: "Message STAT_EKP (0x335)", source: "fault list", in_this_dde_table: true }
+disable_in_dde: { status: depends, method: "Only if the BMW pump module is not used. Find out how the DDE drives the pump (relay output vs CAN-controlled module) on your donor harness first." }
+open_questions:
+  - "Is the E70 35d pump a CAN-controlled module (EKPS) or a relay-driven pump? The 0x335 fault suggests status over CAN."
+sources:
+  - https://forum.btcf.fi/filedata/fetch?id=4858215

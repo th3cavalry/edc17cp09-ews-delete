@@ -1,0 +1,45 @@
+module: kombi
+name: Instrument cluster (KOMBI)
+buses: [PT-CAN, K-CAN]
+swap_plan: disable         # Tacoma cluster stays; the BMW one is removed
+needed_by: [DDE]
+
+why: >
+  The DDE listens to cluster status (0x1B4) and may expect other cluster frames.
+  The BMW cluster also feeds ambient temperature, units and time to other modules.
+  With the Tacoma cluster, the DDE should be told not to care.
+
+messages_sent:
+  - { id: 0x1B4, name: STAT_KOMBI,        use: "cluster status; the DDE has a fault for it", confidence: fault-list }
+  - { id: 0x2CA, name: Outside_temperature, use: "ambient temperature", confidence: dbc }
+  - { id: 0x2F7, name: Units,             use: "units setting", confidence: dbc }
+  - { id: 0x2F8, name: Time_Date,         use: "time/date", confidence: dbc }
+  - { id: 0x328, name: Relativzeit,       use: "relative time", confidence: dbc }
+messages_received: [0x1D0, 0x0AA, 0x175, 0x2C7]   # what the DDE sends it (gauges, lamps)
+
+dde_faults_known:
+  - { code: 4992, meaning: "Message STAT_KOMBI (0x1B4)", source: "fault list", in_this_dde_table: true }
+dde_faults_unknown: "Other cluster-message faults (units, ambient temp) may exist; check on the bench."
+
+disable_in_dde:
+  status: untested
+  method: >
+    Stop DFC 4992 (and any other cluster-message DFCs the bench shows) from being
+    stored or causing a reaction. The class byte for 4992 is at file offset 0x1828E4
+    in this dump (python tools/dfc_table.py DUMP --codes 4992). What class value means
+    "no storage / no reaction" is NOT confirmed yet; find it by comparing classes on
+    codes whose behavior is known, then test on the bench.
+gateway_frames: []          # nothing needed if the DFC can be disabled
+
+open_questions:
+  - "Does the DDE need 0x1B4 for anything other than logging (e.g. a handbrake/speed plausibility check)?"
+  - "Are there DDE functions that use ambient temperature from the cluster (e.g. glow plug / air density corrections)?"
+
+bench_test: >
+  Boot the DDE with no cluster. Read the fault list. If 4992 is logged and the engine
+  still runs normally in the test mode you have, it is storage-only. Then try the
+  class change and confirm it stops logging.
+
+sources:
+  - https://forum.btcf.fi/filedata/fetch?id=4858215
+  - https://github.com/dzid26/opendbc-BMW-E8x-E9x
